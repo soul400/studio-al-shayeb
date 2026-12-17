@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Match Intro — ستديو الشايب</title>
+  <link rel="stylesheet" href="/overlays/overlay-base.css" />
+  <style>
+    .mi-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 13, 16, 0.72);
+    }
+    .mi-card {
+      width: 1120px;
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-hairline);
+      border-top: 4px solid var(--gold-primary);
+      padding: 36px 48px;
+    }
+    .mi-top {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .mi-sub { font-size: 16px; font-weight: 700; color: var(--gold-primary); letter-spacing: 0.06em; }
+    .mi-title { font-size: 38px; font-weight: 700; color: var(--text-primary); margin-top: 6px; }
+    .mi-grid {
+      display: grid;
+      grid-template-columns: 1fr 120px 1fr;
+      align-items: center;
+      gap: 20px;
+    }
+    .mi-side {
+      background: var(--bg-surface);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 26px 28px;
+      text-align: center;
+    }
+    .mi-side.gold { border-top: 3px solid var(--gold-primary); }
+    .mi-side.white { border-top: 3px solid var(--text-primary); }
+    .mi-name { font-size: 30px; font-weight: 700; color: var(--text-primary); }
+    .mi-meta { font-size: 16px; color: var(--gold-highlight); margin-top: 8px; }
+    .mi-vs {
+      text-align: center;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--gold-primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="safe-stage">
+    <div id="mi" class="mi-wrap anim-smooth hidden-state">
+      <div class="mi-card">
+        <div class="mi-top">
+          <div id="mi-sub" class="mi-sub">دوري A1 — السيرفر العربي</div>
+          <div id="mi-title" class="mi-title">مواجهة القمة</div>
+        </div>
+        <div class="mi-grid">
+          <div class="mi-side gold">
+            <div id="mi-l-name" class="mi-name">المنافس الأول</div>
+            <div id="mi-l-meta" class="mi-meta mono">A1 | #01</div>
+          </div>
+          <div class="mi-vs mono">VS</div>
+          <div class="mi-side white">
+            <div id="mi-r-name" class="mi-name">المنافس الثاني</div>
+            <div id="mi-r-meta" class="mi-meta mono">A1 | #02</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="/overlays/overlay-client.js"></script>
+  <script>
+    var mi = document.getElementById('mi');
+    window.AlShayebOverlay('match-intro', function (visible, payload) {
+      document.getElementById('mi-title').textContent = payload.title_ar || 'مواجهة القمة';
+      document.getElementById('mi-sub').textContent = payload.subtitle_ar || 'ستديو الشايب';
+      document.getElementById('mi-l-name').textContent = payload.left_name || 'المنافس ١';
+      document.getElementById('mi-l-meta').textContent = payload.left_meta || '';
+      document.getElementById('mi-r-name').textContent = payload.right_name || 'المنافس ٢';
+      document.getElementById('mi-r-meta').textContent = payload.right_meta || '';
+      mi.classList.toggle('visible-state', Boolean(visible));
+      mi.classList.toggle('hidden-state', !Boolean(visible));
+    });
+  </script>
+</body>
+</html>

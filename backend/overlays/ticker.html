@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ticker — ستديو الشايب</title>
+  <link rel="stylesheet" href="/overlays/overlay-base.css" />
+  <style>
+    .tk-bar {
+      position: absolute;
+      left: 32px;
+      right: 32px;
+      bottom: 20px;
+      height: 46px;
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    .tk-anchor {
+      background: var(--gold-primary);
+      color: #0B0D10;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 0 20px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      z-index: 2;
+    }
+    .tk-track-wrap {
+      flex: 1;
+      overflow: hidden;
+      padding: 0 24px;
+    }
+    .tk-text {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      animation: ticker-scroll 26s linear infinite;
+    }
+    @keyframes ticker-scroll {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="safe-stage">
+    <div id="tk" class="tk-bar anim-smooth hidden-state">
+      <div class="tk-anchor">عاجل | ستديو الشايب</div>
+      <div class="tk-track-wrap">
+        <div id="tk-text" class="tk-text"></div>
+      </div>
+    </div>
+  </div>
+  <script src="/overlays/overlay-client.js"></script>
+  <script>
+    var tk = document.getElementById('tk');
+    var txt = document.getElementById('tk-text');
+    window.AlShayebOverlay('ticker', function (visible, payload) {
+      var items = payload.items || [];
+      txt.textContent = items.join('   ◆   ');
+      tk.classList.toggle('visible-state', Boolean(visible && items.length));
+      tk.classList.toggle('hidden-state', !Boolean(visible && items.length));
+    });
+  </script>
+</body>
+</html>

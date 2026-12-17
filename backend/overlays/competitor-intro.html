@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Competitor Intro — ستديو الشايب</title>
+  <link rel="stylesheet" href="/overlays/overlay-base.css" />
+  <style>
+    .ci-card {
+      position: absolute;
+      left: 32px;
+      bottom: 84px;
+      width: 420px;
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-hairline);
+      border-top: 4px solid var(--gold-primary);
+      padding: 16px 20px;
+    }
+    .ci-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .ci-tier {
+      background: var(--gold-primary);
+      color: #0B0D10;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 3px 10px;
+    }
+    .ci-rank { font-size: 22px; font-weight: 700; color: var(--gold-highlight); }
+    .ci-name { font-size: 28px; font-weight: 700; color: var(--text-primary); }
+    .ci-handle { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+    .ci-stats {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="safe-stage">
+    <div id="ci" class="ci-card anim-smooth hidden-state">
+      <div class="ci-head">
+        <span id="ci-tier" class="ci-tier mono">A1</span>
+        <span id="ci-rank" class="ci-rank mono">#01</span>
+      </div>
+      <div id="ci-name" class="ci-name">المتسابق</div>
+      <div id="ci-handle" class="ci-handle mono">@competitor</div>
+      <div class="ci-stats">
+        <span id="ci-note">متصدر التصنيف</span>
+        <span id="ci-score" class="mono" style="color: var(--gold-highlight); font-weight: 700;">0</span>
+      </div>
+    </div>
+  </div>
+  <script src="/overlays/overlay-client.js"></script>
+  <script>
+    var ci = document.getElementById('ci');
+    window.AlShayebOverlay('competitor-intro', function (visible, payload) {
+      document.getElementById('ci-tier').textContent = payload.tier || 'A1';
+      document.getElementById('ci-rank').textContent = '#' + String(payload.rank || 1).padStart(2, '0');
+      document.getElementById('ci-name').textContent = payload.name_ar || 'المتسابق';
+      document.getElementById('ci-handle').textContent = payload.handle || '';
+      document.getElementById('ci-note').textContent = payload.note_ar || '';
+      document.getElementById('ci-score').textContent = Number(payload.score || 0).toLocaleString('en-US');
+      ci.classList.toggle('visible-state', Boolean(visible));
+      ci.classList.toggle('hidden-state', !Boolean(visible));
+    });
+  </script>
+</body>
+</html>

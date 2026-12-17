@@ -1,0 +1,61 @@
+{
+  "name": "studio-al-shayeb",
+  "version": "1.0.0",
+  "description": "STUDIO AL-SHAYEB (ستديو الشايب) — Local Broadcast Control & Analysis Studio",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.alshayeb.studio",
+    "productName": "STUDIO AL-SHAYEB",
+    "directories": {
+      "output": "../dist-win"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "assets/icon.ico"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/studio-backend",
+        "to": "backend-bin"
+      },
+      {
+        "from": "../frontend/out",
+        "to": "frontend-out"
+      },
+      {
+        "from": "../backend/.env.example",
+        "to": "backend-bin/.env.example"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ستديو الشايب",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^26.18.0"
+  }
+}

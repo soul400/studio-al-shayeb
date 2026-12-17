@@ -1,0 +1,9 @@
+flowchart LR
+    SQLite["Stored Snapshots (MENA_HOURLY / A1_LEAGUE)"] --> Rules["generate_deterministic_insights()"]
+    Rules -->|"Age > 65m / 24h"| Stale["WARNING: DATA_STALE (evidence_ref=snapshot:id)"]
+    Rules -->|"rank_delta >= +2"| Surge["HIGHLIGHT: RANK_SURGE (evidence_ref=snapshot:id#rank:n)"]
+    Rules -->|"rank_delta <= -2"| Drop["INFO: RANK_DROP (evidence_ref=snapshot:id#rank:n)"]
+    Rules -->|"Top-2 gap <= 5000"| Gap["INFO: CLOSE_GAP (evidence_ref=snapshot:id#gap:n)"]
+    Stale & Surge & Drop & Gap --> AlertsDB["analyst_alerts table"]
+    AlertsDB --> UI["AI Analyst Tab (Acknowledge / Push to Ticker)"]
+    SQLite -.->|"If OLLAMA_ENABLED=true"| Ollama["optional_ollama_summary()"]

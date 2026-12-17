@@ -1,0 +1,25 @@
+flowchart TB
+    Main["backend/app/main.py (FastAPI + Lifespan + StaticFiles /overlays)"]
+    Config["backend/app/config.py (Settings / sys._MEIPASS)"]
+    DB["backend/app/db.py (SQLite WAL + Migrations)"]
+    Hub["backend/app/ws_hub.py (WsHub: /ws/studio, /ws/overlays)"]
+    OBS["backend/app/obs_client.py (ObsClient v5)"]
+    Arena["backend/app/services/arena.py (VideoSourceProvider)"]
+    Rank["backend/app/services/rankings.py (Snapshots, Deltas, Audit)"]
+    Match["backend/app/services/matches.py (Matches, Notes, AI Analyst)"]
+    Live["backend/app/services/live_events.py (LiveEventManager)"]
+    Tel["backend/app/services/telemetry.py (Windows RAM + nvidia-smi)"]
+
+    Main --> Config
+    Main --> DB
+    Main --> Hub
+    Main --> OBS
+    Main --> Arena
+    Main --> Rank
+    Main --> Match
+    Main --> Live
+    Main --> Tel
+    Match --> Rank
+    Arena --> DB
+    Rank --> DB
+    Match --> DB

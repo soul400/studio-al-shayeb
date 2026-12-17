@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Operator Entry / Bulk Parse"] --> Validate{"Validate ranks, scores >= 0, no duplicates"}
+    Validate -->|"Invalid"| Reject["HTTP 400 ValueError"]
+    Validate -->|"Valid"| CheckSlot{"Existing current snapshot for slot_hour_utc?"}
+    CheckSlot -->|"Yes, no correction_reason"| Reject2["HTTP 400 Requires correction_reason"]
+    CheckSlot -->|"Yes + correction_reason"| Demote["Mark old snapshot is_current=0, revision+1"]
+    CheckSlot -->|"No"| Delta["Load previous snapshot T-1 for rank_delta & score_delta"]
+    Demote --> Delta
+    Delta --> Insert["Insert ranking_snapshots + ranking_entries + ranking_audit_log"]
+    Insert --> Broadcast["Broadcast ranking_updated to /ws/studio and /ws/overlays"]

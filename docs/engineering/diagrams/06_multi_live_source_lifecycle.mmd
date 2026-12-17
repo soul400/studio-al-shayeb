@@ -1,0 +1,8 @@
+stateDiagram-v2
+    [*] --> OFFLINE: Initial / Deactivated (is_active=0)
+    OFFLINE --> CONNECTED: activate() + OBS connected + authorized
+    OFFLINE --> FALLBACK: activate() + missing auth or OBS error
+    OFFLINE --> SIMULATED: activate() + source_mode="simulated"
+    CONNECTED --> OFFLINE: deactivate() -> url="about:blank"
+    FALLBACK --> OFFLINE: deactivate()
+    SIMULATED --> OFFLINE: deactivate()

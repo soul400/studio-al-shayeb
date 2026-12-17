@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant User as Windows User
+    participant Main as electron/main.js
+    participant Port as Port Resolver (8765..8774)
+    participant Py as studio-backend.exe / uvicorn
+    participant Win as BrowserWindow
+
+    User->>Main: Launch STUDIO AL-SHAYEB.exe
+    Main->>Main: loadConfig() from %APPDATA%/studio-al-shayeb/studio-config.json
+    Main->>Port: resolvePort(8765)
+    Main->>Py: spawn(DB_PATH=%APPDATA%/studio-al-shayeb/data/studio_alshayeb.db)
+    loop Poll up to 35x (350ms)
+        Main->>Py: GET /health
+    end
+    alt /health == 200 OK
+        Main->>Win: loadFile(frontend-out/index.html, {query: {apiPort}})
+    else Timeout / Missing Build
+        Main->>Win: loadURL(Arabic Diagnostic Error HTML + Retry)
+    end
+    User->>Main: Close Window
+    Main->>Main: saveConfig(bounds, backendPort)
+    Main->>Py: taskkill /PID <pid> /T /F

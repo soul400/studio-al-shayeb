@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Countdown — ستديو الشايب</title>
+  <link rel="stylesheet" href="/overlays/overlay-base.css" />
+  <style>
+    .cd-slate {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, #141820 0%, #0B0D10 75%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+    }
+    .cd-frame {
+      border: 1px solid var(--gold-muted);
+      padding: 48px 88px;
+      text-align: center;
+      background: rgba(19, 22, 27, 0.9);
+      border-top: 4px solid var(--gold-primary);
+    }
+    .cd-brand { font-size: 24px; font-weight: 700; color: var(--gold-primary); letter-spacing: 0.06em; margin-bottom: 12px; }
+    .cd-label { font-size: 32px; font-weight: 700; color: var(--text-primary); margin-bottom: 20px; }
+    .cd-clock { font-size: 86px; font-weight: 700; color: var(--gold-highlight); }
+  </style>
+</head>
+<body>
+  <div class="safe-stage">
+    <div id="cd" class="cd-slate anim-smooth hidden-state">
+      <div class="cd-frame">
+        <div class="cd-brand">ستديو الشايب — STUDIO AL-SHAYEB</div>
+        <div id="cd-label" class="cd-label">يبدأ البث قريباً</div>
+        <div id="cd-clock" class="cd-clock mono">05:00</div>
+      </div>
+    </div>
+  </div>
+  <script src="/overlays/overlay-client.js"></script>
+  <script>
+    var cd = document.getElementById('cd');
+    var clockEl = document.getElementById('cd-clock');
+    var labelEl = document.getElementById('cd-label');
+    var remaining = 300;
+    var running = false;
+
+    setInterval(function () {
+      if (running && remaining > 0) remaining--;
+      var m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      var s = String(remaining % 60).padStart(2, '0');
+      clockEl.textContent = m + ':' + s;
+    }, 1000);
+
+    window.AlShayebOverlay('countdown', function (visible, payload) {
+      if (typeof payload.seconds === 'number') remaining = Math.max(0, payload.seconds);
+      running = Boolean(payload.running);
+      labelEl.textContent = payload.label_ar || 'يبدأ البث قريباً';
+      var m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      var s = String(remaining % 60).padStart(2, '0');
+      clockEl.textContent = m + ':' + s;
+      cd.classList.toggle('visible-state', Boolean(visible));
+      cd.classList.toggle('hidden-state', !Boolean(visible));
+    });
+  </script>
+</body>
+</html>

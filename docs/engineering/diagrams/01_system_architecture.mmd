@@ -1,0 +1,12 @@
+flowchart TB
+    Operator["Broadcast Operator (Arabic RTL)"] --> Electron["Electron Desktop Shell (STUDIO AL-SHAYEB.exe)"]
+    Electron -->|"Loads static build + ?apiPort="| UI["Next.js Static UI (frontend/out)"]
+    Electron -->|"Spawns & monitors /health"| Backend["FastAPI Local Engine (studio-backend.exe / 127.0.0.1:8765)"]
+    UI <-->|"REST + /ws/studio"| Backend
+    Backend <-->|"SQLite WAL"| DB["studio_alshayeb.db (%APPDATA%/studio-al-shayeb/data)"]
+    Backend <-->|"obs-websocket v5 (127.0.0.1:4455)"| OBS["OBS Studio 32.2.2 (Not Verified Live)"]
+    Backend -->|"HTTP /overlays/*.html + /ws/overlays"| Overlays["9x 1920x1080 Broadcast Overlays"]
+    Overlays -.->|"OBS Browser Sources"| OBS
+    OBS -.->|"OBS Virtual Cam + VB-Cable (Unverified)"| TikTok["TikTok LIVE Studio 1.41.2"]
+    Backend -.->|"Optional Server-Side WS"| Euler["EulerStream Community (Unverified)"]
+    Backend -.->|"Optional Local HTTP"| Ollama["Ollama Local LLM (Disabled by Default)"]

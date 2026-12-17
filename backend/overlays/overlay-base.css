@@ -1,0 +1,62 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg-charcoal: rgba(11, 13, 16, 0.94);
+  --bg-surface: rgba(19, 22, 27, 0.96);
+  --bg-elevated: rgba(27, 31, 38, 0.96);
+  --gold-primary: #C9A24D;
+  --gold-highlight: #E2C275;
+  --gold-muted: #8F702E;
+  --text-primary: #F5F6F8;
+  --text-secondary: #9CA3AF;
+  --border-hairline: rgba(201, 162, 77, 0.28);
+  --tally-live: #D92D20;
+  --tally-ready: #12B76A;
+  --status-amber: #F79009;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', sans-serif;
+  direction: rtl;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.safe-stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+}
+
+.hidden-state {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+
+.visible-state {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.anim-smooth {
+  transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}

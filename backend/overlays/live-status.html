@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>LIVE Status — ستديو الشايب</title>
+  <link rel="stylesheet" href="/overlays/overlay-base.css" />
+  <style>
+    .ls-bug {
+      position: absolute;
+      left: 32px;
+      top: 24px;
+      display: flex;
+      align-items: center;
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-hairline);
+    }
+    .ls-dot {
+      background: var(--tally-live);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 8px 14px;
+      letter-spacing: 0.06em;
+    }
+    .ls-text {
+      padding: 8px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+  <div class="safe-stage">
+    <div id="ls" class="ls-bug anim-smooth hidden-state">
+      <div id="ls-badge" class="ls-dot mono">LIVE</div>
+      <div id="ls-text" class="ls-text">بث تحليلي مباشر</div>
+    </div>
+  </div>
+  <script src="/overlays/overlay-client.js"></script>
+  <script>
+    var ls = document.getElementById('ls');
+    window.AlShayebOverlay('live-status', function (visible, payload) {
+      document.getElementById('ls-badge').textContent = payload.slot_label || 'LIVE';
+      document.getElementById('ls-text').textContent = payload.status_ar || 'بث تحليلي مباشر';
+      ls.classList.toggle('visible-state', Boolean(visible));
+      ls.classList.toggle('hidden-state', !Boolean(visible));
+    });
+  </script>
+</body>
+</html>

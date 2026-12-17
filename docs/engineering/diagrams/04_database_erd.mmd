@@ -1,0 +1,83 @@
+erDiagram
+    competitors {
+        int id PK
+        text handle UK
+        text display_name_ar
+        text league_tier
+        text region
+        int is_authorized_source
+    }
+    ranking_snapshots {
+        int id PK
+        text board_type
+        text slot_hour_utc
+        text observed_at_utc
+        text entered_at_utc
+        text source_type
+        text verification_status
+        int revision
+        int is_current
+    }
+    ranking_entries {
+        int id PK
+        int snapshot_id FK
+        int competitor_id FK
+        int rank
+        int score
+        int prev_rank
+        int rank_delta
+        int score_delta
+    }
+    ranking_audit_log {
+        int id PK
+        int snapshot_id FK
+        text action
+        text reason
+        text diff_json
+        text created_at_utc
+    }
+    matches {
+        int id PK
+        text title_ar
+        text mode
+        text status
+        text competitor_ids_json
+        text scores_json
+        int timer_seconds
+    }
+    match_notes {
+        int id PK
+        int match_id FK
+        text author
+        text note_text
+        text created_at_utc
+    }
+    arena_slots {
+        int slot_index PK
+        text handle
+        text source_mode
+        int is_authorized
+        int is_active
+        int muted
+        real volume_db
+        text status
+    }
+    analyst_alerts {
+        int id PK
+        text severity
+        text event_type
+        text headline_ar
+        text evidence_ref
+        int acknowledged
+    }
+    overlay_states {
+        text overlay_key PK
+        int visible
+        text payload_json
+        text updated_at_utc
+    }
+
+    ranking_snapshots ||--o{ ranking_entries : contains
+    competitors ||--o{ ranking_entries : ranked_in
+    ranking_snapshots ||--o{ ranking_audit_log : audited_by
+    matches ||--o{ match_notes : annotated_by

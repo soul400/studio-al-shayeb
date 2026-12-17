@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant Op as Operator (UI)
+    participant API as FastAPI (main.py)
+    participant DB as SQLite WAL
+    participant Hub as WsHub
+    participant Ov as 1080p Overlay (Browser Source)
+
+    Op->>API: PUT /api/overlays/{overlay_key} (visible, payload)
+    API->>DB: UPSERT overlay_states
+    API->>Hub: broadcast_overlay("overlay_state", state)
+    Hub-->>Ov: JSON over /ws/overlays
+    Ov-->>Ov: Toggle CSS .visible-state / .hidden-state
+    API->>Hub: broadcast_studio("overlays_updated", list)
+    Hub-->>Op: Sync UI button state (ON / OFF)

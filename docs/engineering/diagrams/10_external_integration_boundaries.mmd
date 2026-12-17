@@ -1,0 +1,16 @@
+flowchart TB
+    subgraph Core["Core Local Application (Fully Operational Offline)"]
+        App["STUDIO AL-SHAYEB (Electron + Next.js + FastAPI + SQLite WAL)"]
+    end
+    subgraph External["External / Optional Boundaries"]
+        OBS["OBS Studio 32.2.2 (ws://127.0.0.1:4455) — Adapter Ready, Not Tested Live"]
+        TTLS["TikTok LIVE Studio 1.41.2 (Virtual Cam + VB-Cable) — Blocked / No Virtual Cable"]
+        Euler["EulerStream Community (wss://ws.eulerstream.com) — Adapter Ready, No Key/Stream"]
+        TikTools["TikTools Sandbox — Evaluation Stub Only (403 Without Key)"]
+        Ollama["Ollama Local LLM (127.0.0.1:11434) — Disabled by Default"]
+    end
+    App -.-> OBS
+    OBS -.-> TTLS
+    App -.-> Euler
+    App -.-> TikTools
+    App -.-> Ollama

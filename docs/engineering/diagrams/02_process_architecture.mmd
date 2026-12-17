@@ -1,0 +1,17 @@
+flowchart LR
+    subgraph WinOS["Windows 11 User Session"]
+        E["Electron Main Process (electron/main.js)"]
+        R["Electron Renderer (Chromium - frontend/out)"]
+        B["FastAPI Process (studio-backend.exe or uvicorn)"]
+        D["SQLite WAL File (studio_alshayeb.db)"]
+        E -->|"BrowserWindow.loadFile"| R
+        E -->|"child_process.spawn + taskkill"| B
+        R <-->|"http://127.0.0.1:port + ws://127.0.0.1:port/ws/studio"| B
+        B <-->|"sqlite3 WAL"| D
+    end
+    subgraph OptionalExternal["External Local Processes (Optional)"]
+        OBS["OBS Studio (obs64.exe :4455)"]
+        CEF["OBS Browser Sources (/overlays/*.html)"]
+        B <-->|"ws://127.0.0.1:4455"| OBS
+        B -->|"ws://127.0.0.1:port/ws/overlays"| CEF
+    end

@@ -1,0 +1,191 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg-canvas: #0B0D10;
+  --bg-surface: #13161B;
+  --bg-elevated: #1B1F26;
+  --border-hairline: #262B35;
+  --gold-primary: #C9A24D;
+  --gold-highlight: #E2C275;
+  --gold-muted: #8F702E;
+  --text-primary: #F5F6F8;
+  --text-secondary: #9CA3AF;
+  --text-muted: #6B7280;
+  --tally-program: #D92D20;
+  --tally-preview: #12B76A;
+  --status-stale: #F79009;
+  --status-offline: #4B5563;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', sans-serif;
+  direction: rtl;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.mono-ltr {
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Broadcast Master Control Room Grid */
+.mcr-shell {
+  display: grid;
+  grid-template-rows: 48px 1fr;
+  height: 100vh;
+  width: 100vw;
+  background: var(--bg-canvas);
+}
+
+.mcr-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.mcr-workspace {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  height: calc(100vh - 48px);
+  overflow: hidden;
+}
+
+.mcr-col-right {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border-inline-end: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.mcr-col-left {
+  display: grid;
+  grid-template-rows: 46% 54%;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.btn-mcr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  border-radius: 2px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.btn-mcr:hover:not(:disabled) {
+  border-color: var(--gold-primary);
+}
+
+.btn-mcr:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-gold {
+  background: var(--gold-primary);
+  color: #0B0D10;
+  border-color: var(--gold-primary);
+  font-weight: 700;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background: var(--gold-highlight);
+  border-color: var(--gold-highlight);
+}
+
+.btn-program {
+  background: var(--tally-program);
+  color: #fff;
+  border-color: var(--tally-program);
+  font-weight: 700;
+}
+
+.btn-preview {
+  background: rgba(18, 183, 106, 0.16);
+  color: #47D18C;
+  border-color: var(--tally-preview);
+}
+
+.input-mcr,
+.select-mcr {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.input-mcr:focus,
+.select-mcr:focus {
+  outline: none;
+  border-color: var(--gold-primary);
+}
+
+.badge-mcr {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-elevated);
+}
+
+.scroll-thin {
+  overflow-y: auto;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.scroll-thin::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--border-hairline);
+}

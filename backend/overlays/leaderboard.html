@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Leaderboard — ستديو الشايب</title>
+  <link rel="stylesheet" href="/overlays/overlay-base.css" />
+  <style>
+    .lb-panel {
+      position: absolute;
+      right: 32px;
+      top: 20px;
+      width: 492px;
+      max-height: 496px;
+      overflow: hidden;
+      background: var(--bg-charcoal);
+      border: 1px solid var(--border-hairline);
+      border-top: 3px solid var(--gold-primary);
+    }
+    .lb-head {
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .lb-title { font-size: 18px; font-weight: 700; color: var(--text-primary); }
+    .lb-tag {
+      font-size: 11px; font-weight: 700; padding: 3px 8px;
+      border: 1px solid var(--gold-muted); color: var(--gold-highlight);
+      background: rgba(201,162,77,0.12);
+    }
+    .lb-row {
+      display: grid;
+      grid-template-columns: 46px 1fr 104px 62px;
+      align-items: center;
+      padding: 8px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 15px;
+    }
+    .lb-row:nth-child(even) { background: rgba(19, 22, 27, 0.72); }
+    .lb-rank { font-weight: 700; color: var(--gold-highlight); font-size: 20px; }
+    .lb-name { font-weight: 600; color: var(--text-primary); }
+    .lb-score { text-align: left; font-weight: 600; color: var(--text-primary); }
+    .lb-delta { text-align: left; font-size: 15px; font-weight: 700; }
+    .delta-up { color: var(--tally-ready); }
+    .delta-down { color: var(--tally-live); }
+    .delta-flat { color: var(--text-secondary); }
+    .lb-foot {
+      padding: 10px 22px;
+      background: var(--bg-surface);
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="safe-stage">
+    <div id="lb" class="lb-panel anim-smooth hidden-state">
+      <div class="lb-head">
+        <div id="lb-title" class="lb-title">تصنيف السيرفر العربي</div>
+        <div id="lb-fresh" class="lb-tag">إدخال يدوي</div>
+      </div>
+      <div id="lb-rows"></div>
+      <div class="lb-foot">
+        <span>ستديو الشايب — غرفة التصنيف</span>
+        <span id="lb-time" class="mono">--:--</span>
+      </div>
+    </div>
+  </div>
+  <script src="/overlays/overlay-client.js"></script>
+  <script>
+    var panel = document.getElementById('lb');
+    var rowsEl = document.getElementById('lb-rows');
+    var titleEl = document.getElementById('lb-title');
+    var freshEl = document.getElementById('lb-fresh');
+    var timeEl = document.getElementById('lb-time');
+    var activeBoard = 'MENA_HOURLY';
+    var isVisible = false;
+
+    function renderBoard(data) {
+      if (!data) return;
+      var entries = (data.entries || []).slice(0, 10);
+      rowsEl.innerHTML = entries.map(function (e) {
+        var d = e.rank_delta;
+        var dText = d === null || d === undefined ? 'جديد' : (d > 0 ? '▲ ' + d : (d < 0 ? '▼ ' + Math.abs(d) : '—'));
+        var dCls = d > 0 ? 'delta-up' : (d < 0 ? 'delta-down' : 'delta-flat');
+        return '<div class="lb-row">' +
+          '<div class="lb-rank mono">#' + String(e.rank).padStart(2, '0') + '</div>' +
+          '<div class="lb-name">' + (e.display_name_ar || e.handle || '') + '</div>' +
+          '<div class="lb-score mono">' + Number(e.score || 0).toLocaleString('en-US') + '</div>' +
+          '<div class="lb-delta mono ' + dCls + '">' + dText + '</div>' +
+        '</div>';
+      }).join('');
+      if (data.freshness) {
+        freshEl.textContent = data.freshness.freshness_label_ar || 'إدخال يدوي';
+      }
+      if (data.snapshot && data.snapshot.observed_at_utc) {
+        timeEl.textContent = data.snapshot.observed_at_utc.slice(11, 16) + ' UTC';
+      }
+    }
+
+    function loadBoard(boardType) {
+      fetch('/api/rankings/latest?board_type=' + encodeURIComponent(boardType))
+        .then(function (r) { return r.json(); })
+        .then(renderBoard)
+        .catch(function () {});
+    }
+
+    window.AlShayebOverlay('leaderboard', function (visible, payload) {
+      isVisible = Boolean(visible);
+      activeBoard = payload.board_type || 'MENA_HOURLY';
+      titleEl.textContent = payload.title_ar || (activeBoard === 'A1_LEAGUE' ? 'تصنيف دوري A1' : 'تصنيف السيرفر العربي — الساعة');
+      panel.classList.toggle('visible-state', isVisible);
+      panel.classList.toggle('hidden-state', !isVisible);
+      if (isVisible) loadBoard(activeBoard);
+    }, function (rankingData) {
+      if (rankingData && rankingData.board_type === activeBoard) renderBoard(rankingData);
+    });
+  </script>
+</body>
+</html>

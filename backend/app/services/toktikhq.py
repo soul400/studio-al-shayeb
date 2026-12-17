@@ -181,7 +181,7 @@ async def sync_official_rankings(
         observed_at_utc=observed_at,
         entries=entries_payload,
         source_type="API_VERIFIED",
-        verification_status="TOKTIKHQ_API",
+        verification_status="VERIFIED",
         entered_by="toktikhq_api",
         notes=f"TokTik HQ ({board_key}/{region}) — masked: {masked_count}",
         correction_reason="تحديث تلقائي من TokTik HQ API",

@@ -73,25 +73,51 @@ async def lifespan(app: FastAPI):
     await obs_client.disconnect()
 
 
+from .secret_store import is_protected_secret, protect_secret, unprotect_secret
+
+SECRET_SETTING_KEYS = {
+    "obs_ws_password",
+    "eulerstream_api_key",
+    "tiktools_api_key",
+    "toktikhq_api_key",
+}
+
+
 def _load_local_settings() -> None:
-    try:
-        with get_conn() as conn:
-            rows = conn.execute("SELECT setting_key, setting_value FROM local_settings").fetchall()
-            mapping = {r["setting_key"]: r["setting_value"] for r in rows}
-        if mapping.get("obs_ws_url"):
-            settings.obs_ws_url = mapping["obs_ws_url"]
-            obs_client.url = mapping["obs_ws_url"]
-        if "obs_ws_password" in mapping and mapping["obs_ws_password"]:
-            settings.obs_ws_password = mapping["obs_ws_password"]
-            obs_client.password = mapping["obs_ws_password"]
-        if mapping.get("eulerstream_api_key"):
-            settings.eulerstream_api_key = mapping["eulerstream_api_key"]
-        if mapping.get("tiktools_api_key"):
-            settings.tiktools_api_key = mapping["tiktools_api_key"]
-        if mapping.get("toktikhq_api_key"):
-            settings.toktikhq_api_key = mapping["toktikhq_api_key"]
-    except Exception:
-        pass
+    # DPAPI is available on the supported Windows desktop target. Do not
+    # silently ignore decryption/migration errors: that could leave the app
+    # running with missing credentials while appearing healthy.
+    with get_conn() as conn:
+        rows = conn.execute("SELECT setting_key, setting_value FROM local_settings").fetchall()
+        mapping = {r["setting_key"]: r["setting_value"] for r in rows}
+
+        for key in SECRET_SETTING_KEYS:
+            value = mapping.get(key)
+            if not value:
+                continue
+            if is_protected_secret(value):
+                mapping[key] = unprotect_secret(value)
+            else:
+                # One-time migration of legacy plaintext values to Windows DPAPI.
+                protected = protect_secret(value)
+                conn.execute(
+                    "UPDATE local_settings SET setting_value = ?, updated_at_utc = ? WHERE setting_key = ?",
+                    (protected, utc_now_iso(), key),
+                )
+        conn.commit()
+
+    if mapping.get("obs_ws_url"):
+        settings.obs_ws_url = mapping["obs_ws_url"]
+        obs_client.url = mapping["obs_ws_url"]
+    if mapping.get("obs_ws_password"):
+        settings.obs_ws_password = mapping["obs_ws_password"]
+        obs_client.password = mapping["obs_ws_password"]
+    if mapping.get("eulerstream_api_key"):
+        settings.eulerstream_api_key = mapping["eulerstream_api_key"]
+    if mapping.get("tiktools_api_key"):
+        settings.tiktools_api_key = mapping["tiktools_api_key"]
+    if mapping.get("toktikhq_api_key"):
+        settings.toktikhq_api_key = mapping["toktikhq_api_key"]
 
 
 app = FastAPI(title="STUDIO AL-SHAYEB Local Engine", version="1.0.0", lifespan=lifespan)

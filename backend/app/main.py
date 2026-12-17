@@ -96,12 +96,20 @@ def _load_local_settings() -> None:
 
 app = FastAPI(title="STUDIO AL-SHAYEB Local Engine", version="1.0.0", lifespan=lifespan)
 
+# The desktop UI is served from localhost during development and from
+# file:// (Origin: null) in the packaged Electron shell. Avoid wildcard CORS.
+LOCAL_UI_ORIGINS = [
+    "http://127.0.0.1:3000",
+    "http://localhost:3000",
+    "null",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=LOCAL_UI_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 OVERLAYS_DIR = BASE_DIR / "overlays"

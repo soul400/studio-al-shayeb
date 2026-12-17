@@ -122,8 +122,8 @@ def _load_local_settings() -> None:
 
 app = FastAPI(title="STUDIO AL-SHAYEB Local Engine", version="1.0.0", lifespan=lifespan)
 
-# The desktop UI is served from localhost during development and from
-# file:// (Origin: null) in the packaged Electron shell. Avoid wildcard CORS.
+# The desktop UI is served by Electron's local HTTP server on a random
+# loopback port, or by the Next.js dev server on port 3000. Avoid wildcard CORS.
 LOCAL_UI_ORIGINS = [
     "http://127.0.0.1:3000",
     "http://localhost:3000",

@@ -321,7 +321,7 @@ def save_local_settings(body: LocalSettingsBody) -> dict[str, Any]:
                         setting_value = excluded.setting_value,
                         updated_at_utc = excluded.updated_at_utc
                     """,
-                    (k, v, now),
+                    (k, protect_secret(v) if k in SECRET_SETTING_KEYS else v, now),
                 )
             conn.commit()
     return get_local_settings()

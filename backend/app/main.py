@@ -440,16 +440,31 @@ async def obs_arrange_arena(body: SceneSelectBody | None = None) -> dict[str, An
 
 @app.post("/api/obs/emergency")
 async def obs_emergency() -> dict[str, Any]:
+    if not obs_client.state.connected:
+        raise HTTPException(status_code=503, detail="OBS Studio is not connected; emergency slate was not activated.")
+
     with get_conn() as conn:
-        inputs = [r["obs_input_name"] for r in conn.execute("SELECT obs_input_name FROM arena_slots").fetchall() if r["obs_input_name"]]
-        conn.execute("UPDATE arena_slots SET muted = 1, updated_at_utc = ?", (utc_now_iso(),))
-        conn.commit()
+        inputs = [
+            r["obs_input_name"]
+            for r in conn.execute("SELECT obs_input_name FROM arena_slots").fetchall()
+            if r["obs_input_name"]
+        ]
+
     try:
         state = await obs_client.trigger_emergency_slate(inputs)
-    except Exception:
-        obs_client.state.emergency_active = True
-        state = obs_client.state.to_dict()
-        await ws_hub.broadcast_studio("obs_state", state)
+    except Exception as exc:
+        # Do not update the local mute flags or claim the emergency state
+        # unless OBS confirms the requested actions.
+        raise HTTPException(status_code=502, detail=f"OBS emergency activation failed: {exc}") from exc
+
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE arena_slots SET muted = 1, updated_at_utc = ?",
+            (utc_now_iso(),),
+        )
+        conn.commit()
+
+    await ws_hub.broadcast_studio("obs_state", state)
     await ws_hub.broadcast_studio("arena_updated", list_arena_slots())
     return state
 

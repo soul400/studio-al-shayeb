@@ -1,7 +1,7 @@
 """Windows DPAPI-backed storage for local application secrets.
 
 Secrets are encrypted for the current Windows user and machine context.
-The format is versioned so future migrations can be implemented safely.
+The versioned envelope makes later migrations explicit.
 """
 from __future__ import annotations
 
@@ -11,10 +11,14 @@ import os
 from ctypes import wintypes
 
 _PREFIX = "dpapi:v1:"
+CRYPTPROTECT_UI_FORBIDDEN = 0x1
 
 
 class DATA_BLOB(ctypes.Structure):
-    _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_byte))]
+    _fields_ = [
+        ("cbData", wintypes.DWORD),
+        ("pbData", ctypes.POINTER(ctypes.c_byte)),
+    ]
 
 
 def is_protected_secret(value: str) -> bool:
@@ -31,8 +35,25 @@ def _dpapi_transform(value: bytes, *, protect: bool) -> bytes:
     crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
-    source_buffer = ctypes.create_string_buffer(value)
-    source = DATA_BLOB(len(value), ctypes.cast(source_buffer, ctypes.POINTER(ctypes.c_byte)))
+    blob_ptr = ctypes.POINTER(DATA_BLOB)
+    crypt32.CryptProtectData.argtypes = [
+        blob_ptr, wintypes.LPCWSTR, blob_ptr, wintypes.LPVOID,
+        wintypes.LPVOID, wintypes.DWORD, blob_ptr,
+    ]
+    crypt32.CryptProtectData.restype = wintypes.BOOL
+    crypt32.CryptUnprotectData.argtypes = [
+        blob_ptr, ctypes.POINTER(wintypes.LPWSTR), blob_ptr,
+        wintypes.LPVOID, wintypes.LPVOID, wintypes.DWORD, blob_ptr,
+    ]
+    crypt32.CryptUnprotectData.restype = wintypes.BOOL
+    kernel32.LocalFree.argtypes = [wintypes.HLOCAL]
+    kernel32.LocalFree.restype = wintypes.HLOCAL
+
+    source_buffer = ctypes.create_string_buffer(value, len(value))
+    source = DATA_BLOB(
+        len(value),
+        ctypes.cast(source_buffer, ctypes.POINTER(ctypes.c_byte)),
+    )
     destination = DATA_BLOB()
     description = wintypes.LPWSTR()
 
@@ -43,7 +64,7 @@ def _dpapi_transform(value: bytes, *, protect: bool) -> bytes:
             None,
             None,
             None,
-            0,
+            CRYPTPROTECT_UI_FORBIDDEN,
             ctypes.byref(destination),
         )
     else:
@@ -53,7 +74,7 @@ def _dpapi_transform(value: bytes, *, protect: bool) -> bytes:
             None,
             None,
             None,
-            0,
+            CRYPTPROTECT_UI_FORBIDDEN,
             ctypes.byref(destination),
         )
 
@@ -64,9 +85,10 @@ def _dpapi_transform(value: bytes, *, protect: bool) -> bytes:
     try:
         return ctypes.string_at(destination.pbData, destination.cbData)
     finally:
-        kernel32.LocalFree(destination.pbData)
+        if destination.pbData:
+            kernel32.LocalFree(ctypes.cast(destination.pbData, wintypes.HLOCAL))
         if description:
-            kernel32.LocalFree(description)
+            kernel32.LocalFree(ctypes.cast(description, wintypes.HLOCAL))
 
 
 def protect_secret(value: str) -> str:

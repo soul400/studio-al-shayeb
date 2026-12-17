@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import settings
+from app.config import settings, validate_local_bind_host
 from app.db import init_db
 from app.main import app
 from app.services.live_events import LiveEventManager
@@ -284,3 +284,14 @@ def test_obs_upsert_browser_source() -> None:
         assert calls[-1][0] == "GetSceneItemList"
 
     asyncio.run(_run())
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "::1"])
+def test_local_bind_host_accepts_loopback(host: str) -> None:
+    assert validate_local_bind_host(host) == host.lower()
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "192.168.1.20", "8.8.8.8", "studio.local"])
+def test_local_bind_host_rejects_non_loopback(host: str) -> None:
+    with pytest.raises(ValueError, match="loopback"):
+        validate_local_bind_host(host)
+

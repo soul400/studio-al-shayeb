@@ -239,15 +239,29 @@ class ObsClient:
         return await self.refresh_state()
 
     async def trigger_emergency_slate(self, mute_inputs: list[str]) -> dict[str, Any]:
-        if settings.obs_emergency_scene in self.state.scenes:
-            await self.call("SetCurrentProgramScene", {"sceneName": settings.obs_emergency_scene})
+        if not self.state.connected:
+            raise RuntimeError("OBS Studio is not connected.")
+        if settings.obs_emergency_scene not in self.state.scenes:
+            raise RuntimeError(
+                f"Emergency scene '{settings.obs_emergency_scene}' does not exist in OBS."
+            )
+
+        # Do not report success unless OBS accepts the scene switch and every
+        # requested mute operation. A failed operation must remain visible.
+        await self.call(
+            "SetCurrentProgramScene",
+            {"sceneName": settings.obs_emergency_scene},
+        )
         for input_name in mute_inputs:
-            try:
-                await self.call("SetInputMute", {"inputName": input_name, "inputMuted": True})
-            except Exception:
-                pass
-        self.state.emergency_active = True
-        return await self.refresh_state()
+            await self.call(
+                "SetInputMute",
+                {"inputName": input_name, "inputMuted": True},
+            )
+
+        state = await self.refresh_state()
+        if state.get("program_scene") != settings.obs_emergency_scene:
+            raise RuntimeError("OBS did not confirm the emergency scene as Program.")
+        return state
 
     async def set_input_mute(self, input_name: str, muted: bool) -> None:
         await self.call("SetInputMute", {"inputName": input_name, "inputMuted": muted})

@@ -73,35 +73,71 @@ async def lifespan(app: FastAPI):
     await obs_client.disconnect()
 
 
+from .secret_store import is_protected_secret, protect_secret, unprotect_secret
+
+SECRET_SETTING_KEYS = {
+    "obs_ws_password",
+    "eulerstream_api_key",
+    "tiktools_api_key",
+    "toktikhq_api_key",
+}
+
+
 def _load_local_settings() -> None:
-    try:
-        with get_conn() as conn:
-            rows = conn.execute("SELECT setting_key, setting_value FROM local_settings").fetchall()
-            mapping = {r["setting_key"]: r["setting_value"] for r in rows}
-        if mapping.get("obs_ws_url"):
-            settings.obs_ws_url = mapping["obs_ws_url"]
-            obs_client.url = mapping["obs_ws_url"]
-        if "obs_ws_password" in mapping and mapping["obs_ws_password"]:
-            settings.obs_ws_password = mapping["obs_ws_password"]
-            obs_client.password = mapping["obs_ws_password"]
-        if mapping.get("eulerstream_api_key"):
-            settings.eulerstream_api_key = mapping["eulerstream_api_key"]
-        if mapping.get("tiktools_api_key"):
-            settings.tiktools_api_key = mapping["tiktools_api_key"]
-        if mapping.get("toktikhq_api_key"):
-            settings.toktikhq_api_key = mapping["toktikhq_api_key"]
-    except Exception:
-        pass
+    # DPAPI is available on the supported Windows desktop target. Do not
+    # silently ignore decryption/migration errors: that could leave the app
+    # running with missing credentials while appearing healthy.
+    with get_conn() as conn:
+        rows = conn.execute("SELECT setting_key, setting_value FROM local_settings").fetchall()
+        mapping = {r["setting_key"]: r["setting_value"] for r in rows}
+
+        for key in SECRET_SETTING_KEYS:
+            value = mapping.get(key)
+            if not value:
+                continue
+            if is_protected_secret(value):
+                mapping[key] = unprotect_secret(value)
+            else:
+                # One-time migration of legacy plaintext values to Windows DPAPI.
+                protected = protect_secret(value)
+                conn.execute(
+                    "UPDATE local_settings SET setting_value = ?, updated_at_utc = ? WHERE setting_key = ?",
+                    (protected, utc_now_iso(), key),
+                )
+        conn.commit()
+
+    if mapping.get("obs_ws_url"):
+        settings.obs_ws_url = mapping["obs_ws_url"]
+        obs_client.url = mapping["obs_ws_url"]
+    if mapping.get("obs_ws_password"):
+        settings.obs_ws_password = mapping["obs_ws_password"]
+        obs_client.password = mapping["obs_ws_password"]
+    if mapping.get("eulerstream_api_key"):
+        settings.eulerstream_api_key = mapping["eulerstream_api_key"]
+    if mapping.get("tiktools_api_key"):
+        settings.tiktools_api_key = mapping["tiktools_api_key"]
+    if mapping.get("toktikhq_api_key"):
+        settings.toktikhq_api_key = mapping["toktikhq_api_key"]
 
 
 app = FastAPI(title="STUDIO AL-SHAYEB Local Engine", version="1.0.0", lifespan=lifespan)
 
+# The desktop UI is served by Electron's local HTTP server on a random
+# loopback port, or by the Next.js dev server on port 3000. Avoid wildcard CORS.
+LOCAL_UI_ORIGINS = [
+    "http://127.0.0.1:3000",
+    "http://localhost:3000",
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=LOCAL_UI_ORIGINS,
+    # Electron serves the packaged UI from a random loopback port.
+    # This is still restricted to localhost, never arbitrary remote origins.
+    allow_origin_regex=r"^http://(127\.0\.0\.1|localhost):[0-9]{1,5}$",
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 OVERLAYS_DIR = BASE_DIR / "overlays"
@@ -287,7 +323,7 @@ def save_local_settings(body: LocalSettingsBody) -> dict[str, Any]:
                         setting_value = excluded.setting_value,
                         updated_at_utc = excluded.updated_at_utc
                     """,
-                    (k, v, now),
+                    (k, protect_secret(v) if k in SECRET_SETTING_KEYS else v, now),
                 )
             conn.commit()
     return get_local_settings()
@@ -432,16 +468,31 @@ async def obs_arrange_arena(body: SceneSelectBody | None = None) -> dict[str, An
 
 @app.post("/api/obs/emergency")
 async def obs_emergency() -> dict[str, Any]:
+    if not obs_client.state.connected:
+        raise HTTPException(status_code=503, detail="OBS Studio is not connected; emergency slate was not activated.")
+
     with get_conn() as conn:
-        inputs = [r["obs_input_name"] for r in conn.execute("SELECT obs_input_name FROM arena_slots").fetchall() if r["obs_input_name"]]
-        conn.execute("UPDATE arena_slots SET muted = 1, updated_at_utc = ?", (utc_now_iso(),))
-        conn.commit()
+        inputs = [
+            r["obs_input_name"]
+            for r in conn.execute("SELECT obs_input_name FROM arena_slots").fetchall()
+            if r["obs_input_name"]
+        ]
+
     try:
         state = await obs_client.trigger_emergency_slate(inputs)
-    except Exception:
-        obs_client.state.emergency_active = True
-        state = obs_client.state.to_dict()
-        await ws_hub.broadcast_studio("obs_state", state)
+    except Exception as exc:
+        # Do not update the local mute flags or claim the emergency state
+        # unless OBS confirms the requested actions.
+        raise HTTPException(status_code=502, detail=f"OBS emergency activation failed: {exc}") from exc
+
+    with get_conn() as conn:
+        conn.execute(
+            "UPDATE arena_slots SET muted = 1, updated_at_utc = ?",
+            (utc_now_iso(),),
+        )
+        conn.commit()
+
+    await ws_hub.broadcast_studio("obs_state", state)
     await ws_hub.broadcast_studio("arena_updated", list_arena_slots())
     return state
 

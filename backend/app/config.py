@@ -1,4 +1,5 @@
 """Application configuration loaded from environment / local .env."""
+import ipaddress
 import sys
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,3 +36,21 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+# This application is designed as a local-first Windows desktop engine.
+# Refuse non-loopback bind addresses so an environment override cannot
+# accidentally expose unauthenticated control APIs to a LAN or the internet.
+def validate_local_bind_host(host: str) -> str:
+    normalized = host.strip().lower()
+    if normalized == "localhost":
+        return normalized
+    try:
+        address = ipaddress.ip_address(normalized)
+    except ValueError as exc:
+        raise ValueError("APP_HOST must be localhost or a loopback IP address.") from exc
+    if not address.is_loopback:
+        raise ValueError("APP_HOST must be a loopback address; network binding is disabled.")
+    return normalized
+
+
+settings.app_host = validate_local_bind_host(settings.app_host)

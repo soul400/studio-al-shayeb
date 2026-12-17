@@ -83,17 +83,31 @@
     function renderBoard(data) {
       if (!data) return;
       var entries = (data.entries || []).slice(0, 10);
-      rowsEl.innerHTML = entries.map(function (e) {
-        var d = e.rank_delta;
-        var dText = d === null || d === undefined ? 'جديد' : (d > 0 ? '▲ ' + d : (d < 0 ? '▼ ' + Math.abs(d) : '—'));
+      rowsEl.replaceChildren();
+      entries.forEach(function (e) {
+        var d = Number(e.rank_delta);
+        var hasDelta = e.rank_delta !== null && e.rank_delta !== undefined && Number.isFinite(d);
+        var dText = !hasDelta ? 'جديد' : (d > 0 ? '▲ ' + d : (d < 0 ? '▼ ' + Math.abs(d) : '—'));
         var dCls = d > 0 ? 'delta-up' : (d < 0 ? 'delta-down' : 'delta-flat');
-        return '<div class="lb-row">' +
-          '<div class="lb-rank mono">#' + String(e.rank).padStart(2, '0') + '</div>' +
-          '<div class="lb-name">' + (e.display_name_ar || e.handle || '') + '</div>' +
-          '<div class="lb-score mono">' + Number(e.score || 0).toLocaleString('en-US') + '</div>' +
-          '<div class="lb-delta mono ' + dCls + '">' + dText + '</div>' +
-        '</div>';
-      }).join('');
+        var row = document.createElement('div');
+        row.className = 'lb-row';
+        var rankEl = document.createElement('div');
+        rankEl.className = 'lb-rank mono';
+        var rank = Number(e.rank);
+        rankEl.textContent = '#' + String(Number.isFinite(rank) && rank > 0 ? Math.trunc(rank) : 0).padStart(2, '0');
+        var nameEl = document.createElement('div');
+        nameEl.className = 'lb-name';
+        nameEl.textContent = String(e.display_name_ar || e.handle || '');
+        var scoreEl = document.createElement('div');
+        scoreEl.className = 'lb-score mono';
+        var score = Number(e.score);
+        scoreEl.textContent = (Number.isFinite(score) ? score : 0).toLocaleString('en-US');
+        var deltaEl = document.createElement('div');
+        deltaEl.className = 'lb-delta mono ' + dCls;
+        deltaEl.textContent = dText;
+        row.append(rankEl, nameEl, scoreEl, deltaEl);
+        rowsEl.appendChild(row);
+      });
       if (data.freshness) {
         freshEl.textContent = data.freshness.freshness_label_ar || 'إدخال يدوي';
       }

@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.config import settings, validate_local_bind_host
 from app.db import init_db
 from app.main import app
+from app.secret_store import is_protected_secret, protect_secret, unprotect_secret
 from app.services.live_events import LiveEventManager
 from app.services.matches import add_match_note, create_match, generate_deterministic_insights, get_match_detail
 from app.services.rankings import (
@@ -294,4 +295,40 @@ def test_local_bind_host_accepts_loopback(host: str) -> None:
 def test_local_bind_host_rejects_non_loopback(host: str) -> None:
     with pytest.raises(ValueError, match="loopback"):
         validate_local_bind_host(host)
+
+def test_dpapi_secret_round_trip() -> None:
+    import os
+
+    if os.name != "nt":
+        pytest.skip("Windows DPAPI is available only on Windows.")
+    plaintext = "studio-test-secret-2026"
+    protected = protect_secret(plaintext)
+    assert is_protected_secret(protected)
+    assert protected != plaintext
+    assert unprotect_secret(protected) == plaintext
+
+
+def test_local_settings_secrets_are_encrypted_at_rest(temp_db: str) -> None:
+    with TestClient(app) as client:
+        response = client.put(
+            "/api/settings",
+            json={
+                "obs_ws_password": "test-obs-password",
+                "eulerstream_api_key": "test-euler-key",
+                "tiktools_api_key": "test-tiktools-key",
+            },
+        )
+        assert response.status_code == 200
+        assert "test-obs-password" not in response.text
+        assert "test-euler-key" not in response.text
+        assert "test-tiktools-key" not in response.text
+
+    with sqlite3.connect(temp_db) as conn:
+        rows = dict(conn.execute(
+            "SELECT setting_key, setting_value FROM local_settings"
+        ).fetchall())
+
+    for key in ("obs_ws_password", "eulerstream_api_key", "tiktools_api_key"):
+        assert is_protected_secret(rows[key])
+        assert unprotect_secret(rows[key]).startswith("test-")
 

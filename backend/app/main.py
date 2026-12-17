@@ -127,7 +127,6 @@ app = FastAPI(title="STUDIO AL-SHAYEB Local Engine", version="1.0.0", lifespan=l
 LOCAL_UI_ORIGINS = [
     "http://127.0.0.1:3000",
     "http://localhost:3000",
-    "null",
 ]
 
 app.add_middleware(
@@ -135,7 +134,7 @@ app.add_middleware(
     allow_origins=LOCAL_UI_ORIGINS,
     # Electron serves the packaged UI from a random loopback port.
     # This is still restricted to localhost, never arbitrary remote origins.
-    allow_origin_regex=r"^http://(127\\.0\\.0\\.1|localhost):[0-9]{1,5}$",
+    allow_origin_regex=r"^http://(127\.0\.0\.1|localhost):[0-9]{1,5}$",
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],

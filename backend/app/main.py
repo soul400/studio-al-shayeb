@@ -133,6 +133,9 @@ LOCAL_UI_ORIGINS = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=LOCAL_UI_ORIGINS,
+    # Electron serves the packaged UI from a random loopback port.
+    # This is still restricted to localhost, never arbitrary remote origins.
+    allow_origin_regex=r"^http://(127\\.0\\.0\\.1|localhost):[0-9]{1,5}$",
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
